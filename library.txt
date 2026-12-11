@@ -407,6 +407,43 @@
 
 
 // 基本的なalgorithm
+
+// segment_tree
+/*
+ACLのセグ木は、型・まとめ方(op)・単位元(e)の3つを渡して作るよ。
+
+準備:op と e を関数で書く
+cpp
+// 区間maxのとき
+ll op(ll a, ll b) { return max(a, b); }   // 2つをまとめる方法
+ll e() { return -(ll)4e18; }              // 何とまとめても変わらない値
+
+main関数の外に書くのがポイント。
+
+作る
+cpp
+segtree<ll, op, e> seg(n);    // 長さn、全部 e() で初期化
+// または
+vl a(n);
+segtree<ll, op, e> seg(a);    // 配列から作る
+操作
+cpp
+seg.set(p, x);      // p番目を x に「書き換え」(足すじゃない!)
+seg.get(p);         // p番目の値
+seg.prod(l, r);     // [l, r) をまとめた値(rは含まない)
+seg.all_prod();     // 全体をまとめた値
+
+全部0-indexed・半開区間。
+
+*/
+
+// BIT(fenwick_tree)
+/*
+fenwick_tree<ll> fw(n);
+fw.add(p,x) fw.sum(l,r)    [l,r)
+区間の値更新と区間の和がlogN
+*/
+
 // bit全探索
 /*
 for (int bits = 0; bits < (1 << n); bits++)
