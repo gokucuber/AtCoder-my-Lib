@@ -408,6 +408,68 @@
 
 // 基本的なalgorithm
 
+// modint
+/*
+using mint = modint998244353;    // MODが998244353のとき
+using mint = modint1000000007;   // MODが10^9+7のとき
+
+mint a = 10;          // int / long long から作れる(自動で余りを取る)
+mint b = -1;          // 負の数もOK(MOD-1になる)
+
+a + b, a - b, a * b   // 普通に計算できる
+a / b                 // 割り算もOK(中で逆元を使う)
+a += 3; a *= b;       // 複合代入もOK
+a.pow(n)              // a^n(繰り返し二乗法)。n >= 0 O(logN)
+a.inv()               // aの逆元
+a.val()               // 中身の値を取り出す(出力はこれ!)/*
+
+*/
+
+// SCC強連結成分分解
+/*
+トポロジカルソート（topological sort）とは、有向非巡回グラフ（DAG）の各頂点を一列に並べたとき、すべての有向辺（u → v）について、始点 u が終点 v より必ず前に来るように順序付けるアルゴリズム・並び順のこと
+
+有向グラフを「お互いに行き来できる頂点のグループ」に分ける
+無向グラフの連結成分 → Union-Find
+有向グラフの行き来できる成分 → SCC
+
+＜一番大事な性質＞
+各グループを1点に潰すと、必ずDAG(サイクルなし)になる
+→ サイクルがあって面倒なグラフを、DAGにしてから考えるための道具
+
+＜ACL＞
+scc_graph g(n);
+g.add_edge(a, b);        // a → b(0-indexed)
+auto groups = g.scc();   // vector<vector<int>>
+groups.size()            // グループの数
+groups[i]                // i番目のグループの頂点リスト
+
+・外側(グループの並び)はトポロジカル順:グループ間の辺は必ず前→後ろ
+・内側(グループ内の頂点の並び)は順番に意味なし
+・孤立したグループの位置も決まってない
+
+O(N+M)
+*/
+
+// union-find
+/*
+dsu uf(n);              // 0〜n-1 の n 個、最初は全員バラバラ
+
+uf.merge(a, b);         // a と b を同じグループにする
+uf.same(a, b);          // 同じグループなら true
+uf.leader(a);           // a のグループの代表(根)
+uf.size(a);             // a のグループの人数
+uf.groups();            // グループごとのリスト
+0-indexed
+
+// 連結成分の数
+ll cnt = uf.groups().size();
+
+// 辺を足しながら連結成分の数を追う
+ll cnt = n;
+if (!uf.same(a, b)) { uf.merge(a, b); cnt--; }
+*/
+
 // segment_tree
 /*
 ACLのセグ木は、型・まとめ方(op)・単位元(e)の3つを渡して作るよ。
@@ -432,6 +494,12 @@ seg.set(p, x);      // p番目を x に「書き換え」(足すじゃない!)
 seg.get(p);         // p番目の値
 seg.prod(l, r);     // [l, r) をまとめた値(rは含まない)
 seg.all_prod();     // 全体をまとめた値
+int r = seg.max_right(l, [&](ll x) { return 条件; });
+//lから右に伸ばしていって、条件がtrueのままでいられる一番右を返す。（開区間）
+ll r = seg.max_right(x, [&](ll m) { return m < v; });
+mには「[x, r)のmax」が入ってくる
+maxがv未満の間はどんどん右に伸ばす
+初めてv以上の要素を含んだ瞬間に止まる → その位置がr
 
 全部0-indexed・半開区間。
 
