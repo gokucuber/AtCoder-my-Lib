@@ -286,9 +286,9 @@
 			"    ll leng;",
 			"};",
 			"",
-			"vector<ll> Dij(const vector<vector<edge>>& G,ll first){",
+			"vl Dij(const vector<vector<edge>>& G,ll first){",
 			"    ll N=G.size();",
-			"    vector<ll> dist(N,inf);",
+			"    vl dist(N,inf);",
 			"    priority_queue<pl, vector<pl>, greater<pl>> pq;",
 			"    vector<bool> ok(N,false);",
 			"    dist[first]=0;",
@@ -402,8 +402,6 @@
 		"description": "エラトステネスの篩による素数列挙 (O(N log log N))"
 	}
 }
-
-
 
 
 // 基本的なalgorithm
@@ -762,5 +760,203 @@ ABC408Cのように、様々な区間が与えられて、その重なりの最�
 ③前の区間の人数+今回区間に加わる数+区間から外れる数を順次足し算していく➡O(N+M)
 
 各バス停では「乗った人数」と「降りた人数」だけメモしておく。最後に1番のバス停から順番に「前のバス停の人数 ＋ 今回乗った人数 − 今回降りた人数」を計算していく方法。（だから+1とは限らない）
+
+*/
+
+/*
+サイクル検出・復元ライブラリ
+// 有向グラフ G からサイクルを1つ探す
+// 見つかったらサイクル上の頂点 pos を返し、history にスタックが残る。なければ -1
+ll cycle_dfs(const vvl &G, ll v, vl &history, vector<bool> &seen, vector<bool> &finished)
+{
+    seen[v] = true;
+    history.push_back(v);
+    for (auto nv : G[v])
+    {
+        if (finished[nv]) continue;
+        if (seen[nv]) return nv;   // 探索中の頂点に戻った → サイクル
+        ll pos = cycle_dfs(G, nv, history, seen, finished);
+        if (pos != -1) return pos;
+    }
+    finished[v] = true;
+    history.pop_back();
+    return -1;
+}
+
+// history から pos までを取り出す → サイクルの頂点列(辺の向き順)
+vl reconstruct(ll pos, vl &history)
+{
+    vl res;
+    while (!history.empty())
+    {
+        ll v = history.back();
+        history.pop_back();
+        res.push_back(v);
+        if (v == pos) break;
+    }
+    reverse(nall(res));
+    return res;
+}
+
+
+使い方
+cpp
+ll n = ...;
+vvl G(n);   // 有向グラフ(a → b だけ入れる。逆向きは入れない!)
+
+vector<bool> seen(n, false), finished(n, false);
+vl history, cycle;
+rep(s, n)
+{
+    if (seen[s]) continue;
+    ll pos = cycle_dfs(G, s, history, seen, finished);
+    if (pos != -1) { cycle = reconstruct(pos, history); break; }
+}
+// cycle が空なら DAG(サイクルなし)
+
+用途は「このグラフにサイクルある?あるなら1個教えて」って問題
+
+*/
+
+/*
+＜ダブリング＞
+「1回動くと次はどこか」が決まっているとき(各頂点から矢印1本)、
+「2^k回動いた先」の表を倍々で作って、K回先をO(log K)で求める
+
+作り方:
+up[0][v] = 1回動いた先
+up[k+1][v] = up[k][ up[k][v] ]   // 2^k回動いて、さらに2^k回 = 2^(k+1)回
+※ 読む表と書く表を分ける(同じ表を上書きしない)
+
+K回先を求める:
+Kを2進数にして、立っているビットkの表 up[k] だけ順に使う
+(繰り返し二乗法と同じ発想。「掛ける」が「移動先をたどる」に変わっただけ)
+
+K = 13回先を例にするね。
+
+13を2のべき乗の足し算にする
+
+13を2進数にすると 1101、つまり
+
+13 = 8 + 4 + 1
+
+持ってる表
+
+ダブリングの表には、
+
+up[0]:1回後
+up[1]:2回後
+up[2]:4回後
+up[3]:8回後
+…
+
+が入ってるよね。
+
+必要な表だけ順番に使う
+
+13 = 8 + 4 + 1 だから、1回後・4回後・8回後の表を1回ずつ引けばいい。
+
+スタート v
+→ up[0] を引く(1回動く)   …合計1回
+→ up[2] を引く(4回動く)   …合計5回
+→ up[3] を引く(8回動く)   …合計13回 ✓
+
+計算量:前計算 O(N log K)、1回の問い合わせ O(log K)
+
+使いどころ:
+・K回後の位置を聞かれて、Kがでかい(10^18とか)
+・「十分たくさん動かした後」の状態が欲しい(N-1回以上など)
+・木の2頂点の共通祖先(LCA)
+・「次の〇〇」が決まっていて、それを何回もたどる系全般
+*/
+
+/*
+Functional Graphライブラリ
+// 各頂点 v から矢印が1本(v → nxt[v])のグラフ
+struct FunctionalGraph
+{
+    int n;
+    vector<int> nxt;
+    vector<int> cid;     // そのサイクルの番号(連結成分ごとに1つ)
+    vector<int> depth;   // サイクルに入るまでの手数(サイクル上なら0)
+    vector<int> root;    // サイクルに入ったときの頂点
+    vector<int> pos;     // サイクル上の頂点の、サイクル内の位置(それ以外は-1)
+    vector<vector<int>> cycles;   // 各サイクルの頂点列(矢印の向き順)
+
+    FunctionalGraph(const vector<int> &p)
+        : n(p.size()), nxt(p), cid(n, -1), depth(n, -1), root(n, -1), pos(n, -1)
+    {
+        // 1. サイクルを見つける(一本道を辿る)
+        vector<int> walk(n, -1);
+        for (int s = 0; s < n; s++)
+        {
+            if (walk[s] != -1) continue;
+            int v = s;
+            while (walk[v] == -1) { walk[v] = s; v = nxt[v]; }
+            if (walk[v] == s)   // 今回の歩きで通った頂点にぶつかった → 新しいサイクル
+            {
+                int id = cycles.size();
+                cycles.push_back({});
+                int u = v;
+                do {
+                    pos[u] = cycles[id].size();
+                    cid[u] = id; depth[u] = 0; root[u] = u;
+                    cycles[id].push_back(u);
+                    u = nxt[u];
+                } while (u != v);
+            }
+            // 前の歩きで通った頂点にぶつかった場合は、そのサイクルはもう登録済み
+        }
+        // 2. サイクルから逆向きにBFSして、深さと入口を伝える
+        vector<vector<int>> rg(n);
+        for (int i = 0; i < n; i++) rg[nxt[i]].push_back(i);
+        queue<int> q;
+        for (int i = 0; i < n; i++) if (depth[i] == 0) q.push(i);
+        while (!q.empty())
+        {
+            int v = q.front(); q.pop();
+            for (int u : rg[v])
+            {
+                if (depth[u] != -1) continue;
+                depth[u] = depth[v] + 1;
+                root[u] = root[v];
+                cid[u] = cid[v];
+                q.push(u);
+            }
+        }
+    }
+    int cycle_len(int v) const { return cycles[cid[v]].size(); }
+};
+
+*/
+
+/*
+ダブリングライブラリ
+
+// nxt[v] = 1回動いた先。K回先を O(log K) で求める
+struct Doubling
+{
+    int n, LOG;
+    vector<vector<int>> up;   // up[k][v] = v から 2^k 回動いた先
+
+    Doubling(const vector<int> &nxt, long long maxK) : n(nxt.size())
+    {
+        LOG = 1;
+        while ((1LL << LOG) <= maxK) LOG++;
+        up.assign(LOG, vector<int>(n));
+        up[0] = nxt;
+        for (int k = 0; k + 1 < LOG; k++)
+            for (int v = 0; v < n; v++)
+                up[k + 1][v] = up[k][up[k][v]];   // 別の表に書くので上書きの心配なし
+    }
+    // v から K 回動いた先(K <= maxK)
+    int kth(int v, long long K) const
+    {
+        for (int k = 0; k < LOG; k++)
+            if (K >> k & 1) v = up[k][v];
+        return v;
+    }
+};
+
 
 */
