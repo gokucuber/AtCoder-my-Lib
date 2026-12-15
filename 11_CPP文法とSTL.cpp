@@ -171,4 +171,16 @@
 ・コンストラクタの初期化:UnionFind(int n) : par(n, -1) {}
 ・x &= y は x = x & y
 ・rep マクロ:#define rep(i, n) for (ll i = 0; i < (n); ++i)。reps は半開区間
+・for (int i = 0; i < s.size(); ) のように、増やし方をループの中で決める書き方もできる
+・配列を回すなら、なるべく for (auto x : a)。set の中身の出力もこれ
+    for (auto x : st) cout << x << " ";
+・二次元配列の特定の行の一部:a[i].substr(0, 3)(a が vector<string> のとき)
+・条件で使う配列を切り替える(参照なのでコピーされない)
+    vl &v = (t == 1 ? rows : cols);
+・ペアの second で二分探索して first を取る
+    ranges::upper_bound(v, T, {}, &pair<ll, ll>::second)->first
+・四捨五入:x + 0.5 以下の最大の整数(floor(x + 0.5))。あえて 0.5 足すのは A 問題でも使える
+・巨大な自然数なら unsigned long long(約 1.8×10^19 まで)
+・迷ったら 1-indexed にしておくと、累積和などで添字がずれにくい
+・「出力してから箱に入れる」(数えてから追加する。転倒数や累積和+BIT と同じ順番)
 */
